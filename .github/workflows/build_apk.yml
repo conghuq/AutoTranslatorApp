@@ -9,7 +9,8 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - uses: android-actions/setup-android@v3
+      - name: Accept Android Licenses
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
       - name: Generate Project
         run: |
           mkdir -p app/src/main/java/com/example/autotranslator
@@ -326,5 +327,4 @@ jobs:
                           @Override public void onResults(Bundle results) {
                               ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                               if (matches != null && !matches.isEmpty()) onTextRecognized.accept(matches.get(0));
-                              if (isCapturing) startSpeechRecognitionLoop();
-        
+      
