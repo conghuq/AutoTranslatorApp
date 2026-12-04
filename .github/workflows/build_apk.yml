@@ -22,12 +22,677 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: 3. Thiết lập Android SDK (API 34)
-        uses: android-actions/setup-android@v3
+      - name: 3. Chấp nhận giấy phép Android SDK có sẵn
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: 4. Giải nén mã nguồn ứng dụng Live Caption (Android 12+)
+      - name: 4. Tự động tạo toàn bộ mã nguồn ứng dụng Live Caption (Android 12+)
         run: |
-          python3 -c '
-          import os, base64, zlib
-          data = b"eJzVW2tv2zYQfxdY/4OrC36Q49hO2g5YimJ1g6FduyX2B0JGYlG2GEmgSFr20h9/R+qRSL0kJU62oQ9y5PPd8d53d1+d+x9/9z//9x//8+9/+/u///HvP/37r3/++x//+99///tf//7n//7zX//895//9a///Ptf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z//+e+//vWf//z3X//6z7//9Z///Otf//nPv//1n3//6z
+          PACKAGE_DIR="com/example/autolivecaption"
+          mkdir -p "app/src/main/java/$PACKAGE_DIR"
+          mkdir -p "app/src/main/res/layout"
+          mkdir -p "app/src/main/res/drawable"
+          mkdir -p "app/src/main/res/values"
+
+          # --- settings.gradle.kts ---
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AutoLiveCaption"
+          include(":app")
+          EOF
+
+          # --- build.gradle.kts ---
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.2.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.22" apply false
+          }
+          EOF
+
+          # --- gradle.properties ---
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
+
+          # --- app/build.gradle.kts ---
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.example.autolivecaption"
+              compileSdk = 34
+
+              defaultConfig {
+                  applicationId = "com.example.autolivecaption"
+                  minSdk = 31
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0.0"
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                      proguardFiles(
+                          getDefaultProguardFile("proguard-android-optimize.txt"),
+                          "proguard-rules.pro"
+                      )
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+              buildFeatures {
+                  viewBinding = true
+              }
+          }
+
+          dependencies {
+              implementation("androidx.core:core-ktx:1.12.0")
+              implementation("androidx.appcompat:appcompat:1.6.1")
+              implementation("com.google.android.material:material:1.11.0")
+              implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+              implementation("com.google.mlkit:language-id:17.0.5")
+              implementation("com.google.mlkit:translate:17.0.2")
+              implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+          }
+          EOF
+
+          # --- AndroidManifest.xml ---
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.INTERNET" />
+
+              <application
+                  android:allowBackup="true"
+                  android:label="Live Caption AI"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".LiveCaptionService"
+                      android:enabled="true"
+                      android:exported="false"
+                      android:foregroundServiceType="microphone" />
+              </application>
+          </manifest>
+          EOF
+
+          # --- activity_main.xml ---
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="24dp"
+              android:gravity="center_horizontal"
+              android:background="?attr/colorSurface">
+
+              <TextView
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:text="Live Caption AI"
+                  android:textSize="28sp"
+                  android:textStyle="bold"
+                  android:layout_marginTop="32dp"
+                  android:textColor="?attr/colorPrimary" />
+
+              <TextView
+                  android:id="@+id/tvSystemLang"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:text="Ngôn ngữ hệ thống: Đang kiểm tra..."
+                  android:textSize="15sp"
+                  android:layout_marginTop="8dp"
+                  android:textColor="?attr/colorOnSurfaceVariant" />
+
+              <com.google.android.material.card.MaterialCardView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="32dp"
+                  app:cardCornerRadius="16dp"
+                  app:cardElevation="2dp">
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical"
+                      android:padding="20dp">
+
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="Trạng thái quyền hệ thống"
+                          android:textStyle="bold"
+                          android:textSize="16sp" />
+
+                      <TextView
+                          android:id="@+id/tvPermissionStatus"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="8dp"
+                          android:text="• Quyền Micro: Chưa cấp\n• Quyền Hiển thị trên ứng dụng khác: Chưa cấp"
+                          android:textSize="14sp" />
+
+                      <com.google.android.material.button.MaterialButton
+                          android:id="@+id/btnGrantPermissions"
+                          style="@style/Widget.Material3.Button.TonalButton"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="16dp"
+                          android:text="Cấp quyền cần thiết" />
+                  </LinearLayout>
+              </com.google.android.material.card.MaterialCardView>
+
+              <com.google.android.material.button.MaterialButton
+                  android:id="@+id/btnToggleCaption"
+                  android:layout_width="match_parent"
+                  android:layout_height="60dp"
+                  android:layout_marginTop="32dp"
+                  android:text="Bật Live Caption"
+                  android:textSize="16sp"
+                  app:cornerRadius="30dp" />
+
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="24dp"
+                  android:text="Tự động nhận diện ngôn ngữ nói và dịch sang ngôn ngữ cài đặt của điện thoại."
+                  android:textSize="13sp"
+                  android:gravity="center"
+                  android:textColor="?attr/colorOutline" />
+          </LinearLayout>
+          EOF
+
+          # --- overlay_caption.xml ---
+          cat << 'EOF' > app/src/main/res/layout/overlay_caption.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/overlayRoot"
+              android:layout_width="320dp"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:background="@drawable/bg_caption_box"
+              android:padding="14dp">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical">
+
+                  <TextView
+                      android:id="@+id/tvDetectedLang"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="🌐 Tự động nhận diện..."
+                      android:textColor="#A5D6A7"
+                      android:textSize="11sp"
+                      android:textStyle="bold" />
+
+                  <ImageButton
+                      android:id="@+id/btnCloseOverlay"
+                      android:layout_width="24dp"
+                      android:layout_height="24dp"
+                      android:background="?attr/selectableItemBackgroundBorderless"
+                      android:src="@android:drawable/ic_menu_close_clear_cancel"
+                      android:contentDescription="Đóng phụ đề" />
+              </LinearLayout>
+
+              <TextView
+                  android:id="@+id/tvOriginalText"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp"
+                  android:text="Đang lắng nghe âm thanh..."
+                  android:textColor="#B0BEC5"
+                  android:textSize="12sp"
+                  android:maxLines="2"
+                  android:ellipsize="end" />
+
+              <TextView
+                  android:id="@+id/tvTranslatedText"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp"
+                  android:text="Phụ đề theo ngôn ngữ hệ thống sẽ hiển thị tại đây."
+                  android:textColor="#FFFFFF"
+                  android:textSize="16sp"
+                  android:textStyle="bold"
+                  android:maxLines="3"
+                  android:ellipsize="end" />
+          </LinearLayout>
+          EOF
+
+          # --- bg_caption_box.xml ---
+          cat << 'EOF' > app/src/main/res/drawable/bg_caption_box.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#E6121212" />
+              <corners android:radius="16dp" />
+              <stroke android:width="1dp" android:color="#33FFFFFF" />
+          </shape>
+          EOF
+                    # --- MainActivity.kt ---
+          cat << 'EOF' > app/src/main/java/$PACKAGE_DIR/MainActivity.kt
+          package com.example.autolivecaption
+
+          import android.Manifest
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.widget.Toast
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.content.ContextCompat
+          import com.example.autolivecaption.databinding.ActivityMainBinding
+          import java.util.Locale
+
+          class MainActivity : AppCompatActivity() {
+
+              private lateinit var binding: ActivityMainBinding
+              private var isServiceRunning = false
+
+              private val requestPermissionsLauncher = registerForActivityResult(
+                  ActivityResultContracts.RequestMultiplePermissions()
+              ) {
+                  updatePermissionUI()
+              }
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  binding = ActivityMainBinding.inflate(layoutInflater)
+                  setContentView(binding.root)
+
+                  val sysLocale = Locale.getDefault()
+                  binding.tvSystemLang.text = "Ngôn ngữ hệ thống: ${sysLocale.displayLanguage} (${sysLocale.language})"
+
+                  binding.btnGrantPermissions.setOnClickListener {
+                      requestAllRequiredPermissions()
+                  }
+
+                  binding.btnToggleCaption.setOnClickListener {
+                      if (!hasAllPermissions()) {
+                          Toast.makeText(this, "Vui lòng cấp đủ quyền trước khi bật!", Toast.LENGTH_SHORT).show()
+                          requestAllRequiredPermissions()
+                          return@setOnClickListener
+                      }
+
+                      if (isServiceRunning) {
+                          stopService(Intent(this, LiveCaptionService::class.java))
+                          isServiceRunning = false
+                          binding.btnToggleCaption.text = "Bật Live Caption"
+                      } else {
+                          val serviceIntent = Intent(this, LiveCaptionService::class.java)
+                          ContextCompat.startForegroundService(this, serviceIntent)
+                          isServiceRunning = true
+                          binding.btnToggleCaption.text = "Tắt Live Caption"
+                      }
+                  }
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  updatePermissionUI()
+              }
+
+              private fun hasAllPermissions(): Boolean {
+                  val audioGranted = ContextCompat.checkSelfPermission(
+                      this, Manifest.permission.RECORD_AUDIO
+                  ) == PackageManager.PERMISSION_GRANTED
+                  val overlayGranted = Settings.canDrawOverlays(this)
+                  return audioGranted && overlayGranted
+              }
+
+              private fun updatePermissionUI() {
+                  val audioGranted = ContextCompat.checkSelfPermission(
+                      this, Manifest.permission.RECORD_AUDIO
+                  ) == PackageManager.PERMISSION_GRANTED
+                  val overlayGranted = Settings.canDrawOverlays(this)
+
+                  val audioText = if (audioGranted) "✅ Đã cấp" else "❌ Chưa cấp"
+                  val overlayText = if (overlayGranted) "✅ Đã cấp" else "❌ Chưa cấp"
+
+                  binding.tvPermissionStatus.text = "• Quyền Micro: $audioText\n• Quyền Hiển thị trên ứng dụng khác: $overlayText"
+              }
+
+              private fun requestAllRequiredPermissions() {
+                  val permsToRequest = mutableListOf(Manifest.permission.RECORD_AUDIO)
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      permsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
+                  }
+                  requestPermissionsLauncher.launch(permsToRequest.toTypedArray())
+
+                  if (!Settings.canDrawOverlays(this)) {
+                      val intent = Intent(
+                          Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                          Uri.parse("package:$packageName")
+                      )
+                      startActivity(intent)
+                  }
+              }
+          }
+          EOF
+
+          # --- LiveCaptionService.kt ---
+          cat << 'EOF' > app/src/main/java/$PACKAGE_DIR/LiveCaptionService.kt
+          package com.example.autolivecaption
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.Service
+          import android.content.Intent
+          import android.graphics.PixelFormat
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.IBinder
+          import android.os.Looper
+          import android.speech.RecognitionListener
+          import android.speech.RecognizerIntent
+          import android.speech.SpeechRecognizer
+          import android.view.Gravity
+          import android.view.LayoutInflater
+          import android.view.MotionEvent
+          import android.view.View
+          import android.view.WindowManager
+          import android.widget.ImageButton
+          import android.widget.TextView
+          import androidx.core.app.NotificationCompat
+          import com.google.mlkit.common.model.DownloadConditions
+          import com.google.mlkit.nl.languageid.LanguageIdentification
+          import com.google.mlkit.nl.translate.TranslateLanguage
+          import com.google.mlkit.nl.translate.Translation
+          import com.google.mlkit.nl.translate.Translator
+          import com.google.mlkit.nl.translate.TranslatorOptions
+          import java.util.Locale
+
+          class LiveCaptionService : Service() {
+
+              private lateinit var windowManager: WindowManager
+              private lateinit var overlayView: View
+              private lateinit var tvDetectedLang: TextView
+              private lateinit var tvOriginalText: TextView
+              private lateinit var tvTranslatedText: TextView
+
+              private var speechRecognizer: SpeechRecognizer? = null
+              private lateinit var recognizerIntent: Intent
+              private val mainHandler = Handler(Looper.getMainLooper())
+
+              private val languageIdentifier = LanguageIdentification.getClient()
+              private val translators = mutableMapOf<String, Translator>()
+              private val targetSystemLangCode: String = Locale.getDefault().language
+
+              override fun onCreate() {
+                  super.onCreate()
+                  startForegroundNotification()
+                  setupOverlayWindow()
+                  setupSpeechRecognizer()
+                  startListeningLoop()
+              }
+
+              private fun startForegroundNotification() {
+                  val channelId = "live_caption_channel"
+                  val channel = NotificationChannel(
+                      channelId,
+                      "Live Caption Service",
+                      NotificationManager.IMPORTANCE_LOW
+                  )
+                  val manager = getSystemService(NotificationManager::class.java)
+                  manager.createNotificationChannel(channel)
+
+                  val notification: Notification = NotificationCompat.Builder(this, channelId)
+                      .setContentTitle("Live Caption AI đang hoạt động")
+                      .setContentText("Đang tự động nhận diện và dịch phụ đề...")
+                      .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                      .build()
+
+                  startForeground(101, notification)
+              }
+
+              private fun setupOverlayWindow() {
+                  windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+                  overlayView = LayoutInflater.from(this).inflate(R.layout.overlay_caption, null)
+
+                  tvDetectedLang = overlayView.findViewById(R.id.tvDetectedLang)
+                  tvOriginalText = overlayView.findViewById(R.id.tvOriginalText)
+                  tvTranslatedText = overlayView.findViewById(R.id.tvTranslatedText)
+                  val btnClose = overlayView.findViewById<ImageButton>(R.id.btnCloseOverlay)
+
+                  val params = WindowManager.LayoutParams(
+                      WindowManager.LayoutParams.WRAP_CONTENT,
+                      WindowManager.LayoutParams.WRAP_CONTENT,
+                      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                      PixelFormat.TRANSLUCENT
+                  ).apply {
+                      gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                      y = 150
+                  }
+
+                  overlayView.setOnTouchListener(object : View.OnTouchListener {
+                      private var initialX = 0
+                      private var initialY = 0
+                      private var initialTouchX = 0f
+                      private var initialTouchY = 0f
+
+                      override fun onTouch(v: View, event: MotionEvent): Boolean {
+                          when (event.action) {
+                              MotionEvent.ACTION_DOWN -> {
+                                  initialX = params.x
+                                  initialY = params.y
+                                  initialTouchX = event.rawX
+                                  initialTouchY = event.rawY
+                                  return true
+                              }
+                              MotionEvent.ACTION_MOVE -> {
+                                  params.x = initialX + (event.rawX - initialTouchX).toInt()
+                                  params.y = initialY + (event.rawY - initialTouchY).toInt()
+                                  windowManager.updateViewLayout(overlayView, params)
+                                  return true
+                              }
+                          }
+                          return false
+                      }
+                  })
+
+                  btnClose.setOnClickListener {
+                      stopSelf()
+                  }
+
+                  windowManager.addView(overlayView, params)
+              }
+
+              private fun setupSpeechRecognizer() {
+                  if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+                      tvTranslatedText.text = "Thiết bị không hỗ trợ SpeechRecognizer."
+                      return
+                  }
+
+                  speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
+                  recognizerIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                      putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                      putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                          putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, true)
+                          putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, "high")
+                      }
+                  }
+
+                  speechRecognizer?.setRecognitionListener(object : RecognitionListener {
+                      override fun onReadyForSpeech(params: Bundle?) {}
+                      override fun onBeginningOfSpeech() {}
+                      override fun onRmsChanged(rmsdB: Float) {}
+                      override fun onBufferReceived(buffer: ByteArray?) {}
+                      override fun onEndOfSpeech() {}
+
+                      override fun onError(error: Int) {
+                          mainHandler.postDelayed({ startListeningLoop() }, 300)
+                      }
+
+                      override fun onResults(results: Bundle?) {
+                          val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                          if (!matches.isNullOrEmpty()) {
+                              processRecognizedText(matches[0])
+                          }
+                          startListeningLoop()
+                      }
+
+                      override fun onPartialResults(partialResults: Bundle?) {
+                          val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                          if (!matches.isNullOrEmpty()) {
+                              processRecognizedText(matches[0])
+                          }
+                      }
+
+                      override fun onEvent(eventType: Int, params: Bundle?) {}
+                  })
+              }
+
+              private fun startListeningLoop() {
+                  try {
+                      speechRecognizer?.cancel()
+                      speechRecognizer?.startListening(recognizerIntent)
+                  } catch (e: Exception) {
+                      e.printStackTrace()
+                  }
+              }
+
+              private fun processRecognizedText(rawText: String) {
+                  if (rawText.isBlank()) return
+                  tvOriginalText.text = rawText
+
+                  languageIdentifier.identifyLanguage(rawText)
+                      .addOnSuccessListener { detectedLangCode ->
+                          if (detectedLangCode == "und") {
+                              tvDetectedLang.text = "🌐 Không xác định"
+                              tvTranslatedText.text = rawText
+                              return@addOnSuccessListener
+                          }
+
+                          val langName = Locale(detectedLangCode).displayLanguage
+                          tvDetectedLang.text = "🌐 Phát hiện: $langName ($detectedLangCode) ➔ $targetSystemLangCode"
+
+                          if (detectedLangCode == targetSystemLangCode) {
+                              tvTranslatedText.text = rawText
+                          } else {
+                              translateToSystemLanguage(rawText, detectedLangCode)
+                          }
+                      }
+                      .addOnFailureListener {
+                          tvTranslatedText.text = rawText
+                      }
+              }
+
+              private fun translateToSystemLanguage(text: String, sourceLangCode: String) {
+                  val mlSource = TranslateLanguage.fromLanguageTag(sourceLangCode)
+                  val mlTarget = TranslateLanguage.fromLanguageTag(targetSystemLangCode)
+
+                  if (mlSource == null || mlTarget == null) {
+                      tvTranslatedText.text = text
+                      return
+                  }
+
+                  val key = "$mlSource-$mlTarget"
+                  val translator = translators.getOrPut(key) {
+                      val options = TranslatorOptions.Builder()
+                          .setSourceLanguage(mlSource)
+                          .setTargetLanguage(mlTarget)
+                          .build()
+                      Translation.getClient(options)
+                  }
+
+                  val conditions = DownloadConditions.Builder().build()
+                  translator.downloadModelIfNeeded(conditions)
+                      .addOnSuccessListener {
+                          translator.translate(text)
+                              .addOnSuccessListener { translatedText ->
+                                  tvTranslatedText.text = translatedText
+                              }
+                              .addOnFailureListener {
+                                  tvTranslatedText.text = text
+                              }
+                      }
+                      .addOnFailureListener {
+                          tvTranslatedText.text = "[Đang tải gói ngôn ngữ $sourceLangCode...] $text"
+                      }
+              }
+
+              override fun onDestroy() {
+                  super.onDestroy()
+                  mainHandler.removeCallbacksAndMessages(null)
+                  speechRecognizer?.destroy()
+                  translators.values.forEach { it.close() }
+                  if (::overlayView.isInitialized) {
+                      windowManager.removeView(overlayView)
+                  }
+              }
+
+              override fun onBind(intent: Intent?): IBinder? = null
+          }
+          EOF
+
+      - name: 5. Biên dịch và kiểm tra lỗi mã nguồn (Build Debug APK)
+        run: |
+          gradle wrapper --gradle-version 8.5
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: 6. Tải lên Artifact APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveCaptionAI-Android12-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: 7. Tự động tạo bản phát hành (GitHub Release) chứa file APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Live Caption AI v1.0.${{ github.run_number }} (Android 12+)
+          files: app/build/outputs/apk/debug/app-debug.apk
           
