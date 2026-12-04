@@ -25,7 +25,7 @@ jobs:
       - name: 3. Chấp nhận giấy phép Android SDK có sẵn
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: 4. Tự động tạo toàn bộ mã nguồn ứng dụng Live Caption (Android 12+)
+      - name: 4. Tự động tạo toàn bộ mã nguồn ứng dụng Live Caption (ROM TN / Android 12+)
         run: |
           PACKAGE_DIR="com/example/autolivecaption"
           mkdir -p "app/src/main/java/$PACKAGE_DIR"
@@ -47,6 +47,7 @@ jobs:
               repositories {
                   google()
                   mavenCentral()
+                  maven { url = uri("https://alphacephei.com/maven/") }
               }
           }
           rootProject.name = "AutoLiveCaption"
@@ -84,8 +85,8 @@ jobs:
                   applicationId = "com.example.autolivecaption"
                   minSdk = 31
                   targetSdk = 34
-                  versionCode = 2
-                  versionName = "1.0.1"
+                  versionCode = 3
+                  versionName = "1.0.2"
               }
 
               buildTypes {
@@ -117,6 +118,7 @@ jobs:
               implementation("com.google.mlkit:language-id:17.0.5")
               implementation("com.google.mlkit:translate:17.0.2")
               implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+              implementation("com.alphacephei:vosk-android:0.3.47")
           }
           EOF
 
@@ -131,12 +133,6 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.INTERNET" />
-
-              <queries>
-                  <intent>
-                      <action android:name="android.speech.RecognitionService" />
-                  </intent>
-              </queries>
 
               <application
                   android:allowBackup="true"
@@ -243,14 +239,14 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:layout_marginTop="24dp"
-                  android:text="Tự động nhận diện ngôn ngữ nói và dịch sang ngôn ngữ cài đặt của điện thoại."
+                  android:text="Tích hợp AI nhận diện giọng nói độc lập (tương thích 100% ROM TN / HyperOS / MIUI không cần Google App)."
                   android:textSize="13sp"
                   android:gravity="center"
                   android:textColor="?attr/colorOutline" />
           </LinearLayout>
           EOF
 
-          # --- overlay_caption.xml (Đã sửa lỗi theme attribute gây crash) ---
+          # --- overlay_caption.xml ---
           cat << 'EOF' > app/src/main/res/layout/overlay_caption.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -272,7 +268,7 @@ jobs:
                       android:layout_width="0dp"
                       android:layout_height="wrap_content"
                       android:layout_weight="1"
-                      android:text="🌐 Tự động nhận diện..."
+                      android:text="🌐 AI Live Caption"
                       android:textColor="#A5D6A7"
                       android:textSize="11sp"
                       android:textStyle="bold" />
@@ -291,7 +287,7 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:layout_marginTop="4dp"
-                  android:text="Đang lắng nghe âm thanh..."
+                  android:text="Đang chuẩn bị bộ nhận diện giọng nói..."
                   android:textColor="#B0BEC5"
                   android:textSize="12sp"
                   android:maxLines="2"
@@ -428,10 +424,11 @@ jobs:
           }
           EOF
 
-          # --- LiveCaptionService.kt (Đã sửa lỗi Android 14 ForegroundServiceType & ContextThemeWrapper) ---
+          # --- LiveCaptionService.kt (Dùng Vosk AI độc lập, không phụ thuộc Google App) ---
           cat << 'EOF' > app/src/main/java/$PACKAGE_DIR/LiveCaptionService.kt
           package com.example.autolivecaption
 
+          import android.annotation.SuppressLint
           import android.app.Notification
           import android.app.NotificationChannel
           import android.app.NotificationManager
@@ -439,14 +436,13 @@ jobs:
           import android.content.Intent
           import android.content.pm.ServiceInfo
           import android.graphics.PixelFormat
+          import android.media.AudioFormat
+          import android.media.AudioRecord
+          import android.media.MediaRecorder
           import android.os.Build
-          import android.os.Bundle
           import android.os.Handler
           import android.os.IBinder
           import android.os.Looper
-          import android.speech.RecognitionListener
-          import android.speech.RecognizerIntent
-          import android.speech.SpeechRecognizer
           import android.view.ContextThemeWrapper
           import android.view.Gravity
           import android.view.LayoutInflater
@@ -464,7 +460,16 @@ jobs:
           import com.google.mlkit.nl.translate.Translation
           import com.google.mlkit.nl.translate.Translator
           import com.google.mlkit.nl.translate.TranslatorOptions
+          import org.json.JSONObject
+          import org.vosk.Model
+          import org.vosk.Recognizer
+          import java.io.BufferedInputStream
+          import java.io.File
+          import java.io.FileOutputStream
+          import java.net.HttpURLConnection
+          import java.net.URL
           import java.util.Locale
+          import java.util.zip.ZipInputStream
 
           class LiveCaptionService : Service() {
 
@@ -474,9 +479,10 @@ jobs:
               private var tvOriginalText: TextView? = null
               private var tvTranslatedText: TextView? = null
 
-              private var speechRecognizer: SpeechRecognizer? = null
-              private lateinit var recognizerIntent: Intent
               private val mainHandler = Handler(Looper.getMainLooper())
+              @Volatile private var isRunning = false
+              private var voskModel: Model? = null
+              private var audioRecord: AudioRecord? = null
 
               private val languageIdentifier = LanguageIdentification.getClient()
               private val translators = mutableMapOf<String, Translator>()
@@ -487,10 +493,10 @@ jobs:
                   try {
                       startForegroundNotification()
                       setupOverlayWindow()
-                      setupSpeechRecognizer()
-                      startListeningLoop()
+                      isRunning = true
+                      initStandaloneSpeechAI()
                   } catch (e: Exception) {
-                      Toast.makeText(this, "Lỗi dịch vụ phụ đề: ${e.message}", Toast.LENGTH_LONG).show()
+                      Toast.makeText(this, "Lỗi dịch vụ: ${e.message}", Toast.LENGTH_LONG).show()
                       stopSelf()
                   }
               }
@@ -507,7 +513,7 @@ jobs:
 
                   val notification: Notification = NotificationCompat.Builder(this, channelId)
                       .setContentTitle("Live Caption AI đang hoạt động")
-                      .setContentText("Đang tự động nhận diện và dịch phụ đề...")
+                      .setContentText("Đang nhận diện và dịch phụ đề trực tiếp...")
                       .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                       .build()
 
@@ -571,65 +577,138 @@ jobs:
                       }
                   })
 
-                  btnClose.setOnClickListener {
-                      stopSelf()
-                  }
-
+                  btnClose.setOnClickListener { stopSelf() }
                   windowManager.addView(view, params)
               }
 
-              private fun setupSpeechRecognizer() {
-                  if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-                      tvTranslatedText?.text = "Thiết bị không hỗ trợ SpeechRecognizer (cần cài Google App)."
-                      return
-                  }
-
-                  speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
-                  recognizerIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                      putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                      putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                          putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, true)
-                          putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, "high")
-                      }
-                  }
-
-                  speechRecognizer?.setRecognitionListener(object : RecognitionListener {
-                      override fun onReadyForSpeech(params: Bundle?) {}
-                      override fun onBeginningOfSpeech() {}
-                      override fun onRmsChanged(rmsdB: Float) {}
-                      override fun onBufferReceived(buffer: ByteArray?) {}
-                      override fun onEndOfSpeech() {}
-
-                      override fun onError(error: Int) {
-                          mainHandler.postDelayed({ startListeningLoop() }, 400)
-                      }
-
-                      override fun onResults(results: Bundle?) {
-                          val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                          if (!matches.isNullOrEmpty()) {
-                              processRecognizedText(matches[0])
+              private fun initStandaloneSpeechAI() {
+                  Thread {
+                      try {
+                          val modelDir = File(filesDir, "vosk-model-small-en-us-0.15")
+                          if (!modelDir.exists() || modelDir.listFiles().isNullOrEmpty()) {
+                              updateUI("Đang tải dữ liệu AI lần đầu (40MB)...", "Vui lòng giữ kết nối mạng...")
+                              val zipFile = File(cacheDir, "vosk-model.zip")
+                              downloadFile("https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", zipFile)
+                              updateUI("Đang giải nén bộ nhận diện AI...", "Sắp hoàn tất...")
+                              unzip(zipFile, filesDir)
+                              zipFile.delete()
                           }
-                          startListeningLoop()
-                      }
 
-                      override fun onPartialResults(partialResults: Bundle?) {
-                          val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                          if (!matches.isNullOrEmpty()) {
-                              processRecognizedText(matches[0])
-                          }
+                          voskModel = Model(modelDir.absolutePath)
+                          updateUI("Đang lắng nghe âm thanh...", "Sẵn sàng hiển thị phụ đề ($targetSystemLangCode)")
+                          startAudioRecordingLoop()
+                      } catch (e: Exception) {
+                          updateUI("Lỗi tải mô hình AI", "Kiểm tra mạng và thử bật lại: ${e.message}")
                       }
-
-                      override fun onEvent(eventType: Int, params: Bundle?) {}
-                  })
+                  }.start()
               }
 
-              private fun startListeningLoop() {
+              private fun downloadFile(urlStr: String, destFile: File) {
+                  val url = URL(urlStr)
+                  val conn = url.openConnection() as HttpURLConnection
+                  conn.connectTimeout = 15000
+                  conn.readTimeout = 30000
+                  conn.connect()
+
+                  val totalSize = conn.contentLength
+                  var downloaded = 0
+                  BufferedInputStream(conn.inputStream).use { input ->
+                      FileOutputStream(destFile).use { output ->
+                          val buffer = ByteArray(8192)
+                          var count: Int
+                          while (input.read(buffer).also { count = it } != -1) {
+                              if (!isRunning) return
+                              output.write(buffer, 0, count)
+                              downloaded += count
+                              if (totalSize > 0) {
+                                  val pct = (downloaded * 100 / totalSize)
+                                  updateUI("Đang tải gói AI: $pct%", "Chỉ tải 1 lần duy nhất...")
+                              }
+                          }
+                      }
+                  }
+              }
+
+              private fun unzip(zipFile: File, targetDirectory: File) {
+                  ZipInputStream(BufferedInputStream(zipFile.inputStream())).use { zis ->
+                      var ze = zis.nextEntry
+                      val buffer = ByteArray(8192)
+                      while (ze != null) {
+                          val file = File(targetDirectory, ze.name)
+                          if (ze.isDirectory) {
+                              file.mkdirs()
+                          } else {
+                              file.parentFile?.mkdirs()
+                              FileOutputStream(file).use { fout ->
+                                  var count: Int
+                                  while (zis.read(buffer).also { count = it } != -1) {
+                                      fout.write(buffer, 0, count)
+                                  }
+                              }
+                          }
+                          ze = zis.nextEntry
+                      }
+                  }
+              }
+
+              @SuppressLint("MissingPermission")
+              private fun startAudioRecordingLoop() {
+                  val model = voskModel ?: return
+                  val sampleRate = 16000
+                  val bufferSize = AudioRecord.getMinBufferSize(
+                      sampleRate,
+                      AudioFormat.CHANNEL_IN_MONO,
+                      AudioFormat.ENCODING_PCM_16BIT
+                  ).coerceAtLeast(4096)
+
+                  val recorder = AudioRecord(
+                      MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                      sampleRate,
+                      AudioFormat.CHANNEL_IN_MONO,
+                      AudioFormat.ENCODING_PCM_16BIT,
+                      bufferSize
+                  )
+                  audioRecord = recorder
+                  val recognizer = Recognizer(model, sampleRate.toFloat())
+                  val buffer = ShortArray(bufferSize / 2)
+
+                  recorder.startRecording()
+                  var lastPartialTime = 0L
+
+                  while (isRunning) {
+                      val read = recorder.read(buffer, 0, buffer.size)
+                      if (read > 0) {
+                          if (recognizer.acceptWaveForm(buffer, read)) {
+                              val json = JSONObject(recognizer.result)
+                              val text = json.optString("text", "")
+                              if (text.isNotBlank()) {
+                                  mainHandler.post { processRecognizedText(text) }
+                              }
+                          } else {
+                              val now = System.currentTimeMillis()
+                              if (now - lastPartialTime > 450) {
+                                  lastPartialTime = now
+                                  val partialJson = JSONObject(recognizer.partialResult)
+                                  val partial = partialJson.optString("partial", "")
+                                  if (partial.isNotBlank()) {
+                                      mainHandler.post { processRecognizedText(partial) }
+                                  }
+                              }
+                          }
+                      }
+                  }
+
                   try {
-                      speechRecognizer?.cancel()
-                      speechRecognizer?.startListening(recognizerIntent)
-                  } catch (e: Exception) {
-                      e.printStackTrace()
+                      recorder.stop()
+                      recorder.release()
+                      recognizer.close()
+                  } catch (_: Exception) {}
+              }
+
+              private fun updateUI(original: String, translated: String) {
+                  mainHandler.post {
+                      tvOriginalText?.text = original
+                      tvTranslatedText?.text = translated
                   }
               }
 
@@ -639,23 +718,18 @@ jobs:
 
                   languageIdentifier.identifyLanguage(rawText)
                       .addOnSuccessListener { detectedLangCode ->
-                          if (detectedLangCode == "und") {
-                              tvDetectedLang?.text = "🌐 Không xác định"
-                              tvTranslatedText?.text = rawText
-                              return@addOnSuccessListener
-                          }
+                          val langCode = if (detectedLangCode == "und") "en" else detectedLangCode
+                          val langName = Locale(langCode).displayLanguage
+                          tvDetectedLang?.text = "🌐 Phát hiện: $langName ($langCode) ➔ $targetSystemLangCode"
 
-                          val langName = Locale(detectedLangCode).displayLanguage
-                          tvDetectedLang?.text = "🌐 Phát hiện: $langName ($detectedLangCode) ➔ $targetSystemLangCode"
-
-                          if (detectedLangCode == targetSystemLangCode) {
+                          if (langCode == targetSystemLangCode) {
                               tvTranslatedText?.text = rawText
                           } else {
-                              translateToSystemLanguage(rawText, detectedLangCode)
+                              translateToSystemLanguage(rawText, langCode)
                           }
                       }
                       .addOnFailureListener {
-                          tvTranslatedText?.text = rawText
+                          translateToSystemLanguage(rawText, "en")
                       }
               }
 
@@ -667,7 +741,6 @@ jobs:
                       tvTranslatedText?.text = text
                       return
                   }
-
                   val key = "$mlSource-$mlTarget"
                   val translator = translators.getOrPut(key) {
                       val options = TranslatorOptions.Builder()
@@ -689,14 +762,19 @@ jobs:
                               }
                       }
                       .addOnFailureListener {
-                          tvTranslatedText?.text = "[Đang tải gói ngôn ngữ $sourceLangCode...] $text"
+                          tvTranslatedText?.text = "[Đang tải từ điển $sourceLangCode-$targetSystemLangCode...] $text"
                       }
               }
 
               override fun onDestroy() {
+                  isRunning = false
                   super.onDestroy()
                   mainHandler.removeCallbacksAndMessages(null)
-                  speechRecognizer?.destroy()
+                  try {
+                      audioRecord?.stop()
+                      audioRecord?.release()
+                  } catch (_: Exception) {}
+                  voskModel?.close()
                   translators.values.forEach { it.close() }
                   overlayView?.let {
                       try {
