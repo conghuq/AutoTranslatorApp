@@ -1,5 +1,5 @@
 name: Build APK
-on: [push]
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -9,27 +9,65 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Setup and Build
+      - name: Generate and Build APK
         run: |
           mkdir -p app/src/main/java/com/example/autotranslator
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          EOF
+
           cat << 'EOF' > settings.gradle
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
           rootProject.name = "AutoTranslatorApp"
           include ':app'
           EOF
+
           cat << 'EOF' > build.gradle
-          plugins { id 'com.android.application' version '8.2.0' apply false }
+          plugins {
+              id 'com.android.application' version '8.2.0' apply false
+          }
           EOF
+
           cat << 'EOF' > app/build.gradle
-          plugins { id 'com.android.application' }
+          plugins {
+              id 'com.android.application'
+          }
           android {
               namespace 'com.example.autotranslator'
               compileSdk 34
-              defaultConfig { applicationId "com.example.autotranslator"; minSdk 29; targetSdk 34; versionCode 1; versionName "1.0" }
-              buildTypes { release { minifyEnabled false } }
-              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+              defaultConfig {
+                  applicationId "com.example.autotranslator"
+                  minSdk 29
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
           }
           dependencies {
               implementation 'androidx.appcompat:appcompat:1.6.1'
@@ -39,6 +77,7 @@ jobs:
               implementation 'com.google.mlkit:translate:17.0.2'
           }
           EOF
+
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -48,19 +87,32 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-              <application android:allowBackup="true" android:label="Auto Dịch &amp; Phụ Đề" android:supportsRtl="true" android:theme="@style/Theme.Material3.DayNight">
-                  <activity android:name=".MainActivity" android:exported="true">
+
+              <application
+                  android:allowBackup="true"
+                  android:label="Auto Dịch &amp; Phụ Đề"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.Material3.DayNight">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
-                  <service android:name=".FloatingService" android:enabled="true" android:exported="false" android:foregroundServiceType="mediaProjection|microphone" />
+                  <service
+                      android:name=".FloatingService"
+                      android:enabled="true"
+                      android:exported="false"
+                      android:foregroundServiceType="mediaProjection|microphone" />
               </application>
           </manifest>
           EOF
+
           cat << 'EOF' > app/src/main/java/com/example/autotranslator/MainActivity.java
           package com.example.autotranslator;
+
           import android.Manifest;
           import android.app.Activity;
           import android.content.Context;
@@ -78,8 +130,10 @@ jobs:
           import androidx.appcompat.app.AppCompatActivity;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
+
           public class MainActivity extends AppCompatActivity {
               private MediaProjectionManager projectionManager;
+
               private final ActivityResultLauncher<Intent> screenCaptureLauncher = registerForActivityResult(
                   new ActivityResultContracts.StartActivityForResult(),
                   result -> {
@@ -95,19 +149,23 @@ jobs:
                       }
                   }
               );
+
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   LinearLayout layout = new LinearLayout(this);
                   layout.setOrientation(LinearLayout.VERTICAL);
                   layout.setPadding(50, 100, 50, 50);
+
                   Button btnStart = new Button(this);
                   btnStart.setText("Bật Dịch Màn Hình & Phụ Đề Tự Động");
                   btnStart.setOnClickListener(v -> checkPermissionsAndStart());
                   layout.addView(btnStart);
+
                   setContentView(layout);
                   projectionManager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
               }
+
               private void checkPermissionsAndStart() {
                   if (!Settings.canDrawOverlays(this)) {
                       Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
@@ -123,8 +181,10 @@ jobs:
               }
           }
           EOF
+
           cat << 'EOF' > app/src/main/java/com/example/autotranslator/FloatingService.java
           package com.example.autotranslator;
+
           import android.app.Notification;
           import android.app.NotificationChannel;
           import android.app.NotificationManager;
@@ -151,6 +211,7 @@ jobs:
           import com.google.mlkit.nl.translate.Translator;
           import com.google.mlkit.nl.translate.TranslatorOptions;
           import java.util.Locale;
+
           public class FloatingService extends Service {
               private WindowManager windowManager;
               private LinearLayout floatingControlView;
@@ -159,11 +220,13 @@ jobs:
               private AudioCaptureHelper audioHelper;
               private ScreenOcrHelper screenHelper;
               private String systemLangCode;
+
               @Override
               public void onCreate() {
                   super.onCreate();
                   systemLangCode = TranslateLanguage.fromLanguageTag(Locale.getDefault().getLanguage());
                   if (systemLangCode == null) systemLangCode = TranslateLanguage.VIETNAMESE;
+
                   createNotificationChannel();
                   Notification notification = new NotificationCompat.Builder(this, "TRANSLATOR_CHANNEL")
                       .setContentTitle("Trình dịch & Phụ đề đang chạy")
@@ -173,6 +236,7 @@ jobs:
                   startForeground(1, notification);
                   setupFloatingUI();
               }
+
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {
                   if (intent != null && intent.hasExtra("DATA")) {
@@ -180,19 +244,23 @@ jobs:
                       Intent data = intent.getParcelableExtra("DATA");
                       MediaProjectionManager manager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
                       mediaProjection = manager.getMediaProjection(resultCode, data);
+
                       audioHelper = new AudioCaptureHelper(this, mediaProjection, this::detectAndTranslate);
                       screenHelper = new ScreenOcrHelper(this, mediaProjection, this::detectAndTranslate);
                   }
                   return START_STICKY;
               }
+
               private void setupFloatingUI() {
                   windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+
                   subtitleOverlayView = new TextView(this);
                   subtitleOverlayView.setBackgroundColor(Color.parseColor("#AA000000"));
                   subtitleOverlayView.setTextColor(Color.WHITE);
                   subtitleOverlayView.setTextSize(16f);
                   subtitleOverlayView.setPadding(30, 20, 30, 20);
                   subtitleOverlayView.setText("Sẵn sàng tạo phụ đề & dịch...");
+
                   WindowManager.LayoutParams subParams = new WindowManager.LayoutParams(
                       WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
                       WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -201,15 +269,18 @@ jobs:
                   subParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
                   subParams.y = 100;
                   windowManager.addView(subtitleOverlayView, subParams);
+
                   floatingControlView = new LinearLayout(this);
                   floatingControlView.setOrientation(LinearLayout.HORIZONTAL);
                   floatingControlView.setBackgroundColor(Color.parseColor("#CC222222"));
+
                   Button btnTranslateScreen = new Button(this);
                   btnTranslateScreen.setText("Dịch Màn Hình");
                   btnTranslateScreen.setOnClickListener(v -> {
                       updateSubtitle("Đang quét màn hình...");
                       if (screenHelper != null) screenHelper.captureAndTranslateScreen();
                   });
+
                   Button btnToggleSub = new Button(this);
                   btnToggleSub.setText("Bật/Tắt Phụ Đề");
                   btnToggleSub.setOnClickListener(v -> {
@@ -218,8 +289,10 @@ jobs:
                           updateSubtitle(isRunning ? "Đang nghe âm thanh hệ thống..." : "Đã tạm dừng phụ đề.");
                       }
                   });
+
                   floatingControlView.addView(btnTranslateScreen);
                   floatingControlView.addView(btnToggleSub);
+
                   WindowManager.LayoutParams ctrlParams = new WindowManager.LayoutParams(
                       WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                       WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -229,14 +302,24 @@ jobs:
                   ctrlParams.y = 200;
                   windowManager.addView(floatingControlView, ctrlParams);
               }
+
               public void detectAndTranslate(String rawText) {
                   if (rawText == null || rawText.trim().isEmpty()) return;
                   LanguageIdentifier languageIdentifier = LanguageIdentification.getClient();
                   languageIdentifier.identifyLanguage(rawText).addOnSuccessListener(languageCode -> {
-                      if (languageCode.equals("und")) { updateSubtitle(rawText); return; }
+                      if (languageCode.equals("und")) {
+                          updateSubtitle(rawText);
+                          return;
+                      }
                       String sourceLang = TranslateLanguage.fromLanguageTag(languageCode);
-                      if (sourceLang == null || sourceLang.equals(systemLangCode)) { updateSubtitle(rawText); return; }
-                      TranslatorOptions options = new TranslatorOptions.Builder().setSourceLanguage(sourceLang).setTargetLanguage(systemLangCode).build();
+                      if (sourceLang == null || sourceLang.equals(systemLangCode)) {
+                          updateSubtitle(rawText);
+                          return;
+                      }
+                      TranslatorOptions options = new TranslatorOptions.Builder()
+                          .setSourceLanguage(sourceLang)
+                          .setTargetLanguage(systemLangCode)
+                          .build();
                       final Translator translator = Translation.getClient(options);
                       translator.downloadModelIfNeeded().addOnSuccessListener(unused -> translator.translate(rawText)
                           .addOnSuccessListener(this::updateSubtitle)
@@ -244,14 +327,17 @@ jobs:
                           .addOnFailureListener(e -> updateSubtitle("Đang tải gói ngôn ngữ (" + languageCode + ")..."));
                   });
               }
+
               private void updateSubtitle(String text) {
                   new Handler(Looper.getMainLooper()).post(() -> subtitleOverlayView.setText(text));
               }
+
               private void createNotificationChannel() {
                   NotificationChannel channel = new NotificationChannel("TRANSLATOR_CHANNEL", "Auto Translator Service", NotificationManager.IMPORTANCE_LOW);
                   NotificationManager manager = getSystemService(NotificationManager.class);
                   if (manager != null) manager.createNotificationChannel(channel);
               }
+
               @Override
               public void onDestroy() {
                   super.onDestroy();
@@ -261,12 +347,15 @@ jobs:
                   }
                   if (mediaProjection != null) mediaProjection.stop();
               }
+
               @Override
               public IBinder onBind(Intent intent) { return null; }
           }
           EOF
+
           cat << 'EOF' > app/src/main/java/com/example/autotranslator/AudioCaptureHelper.java
           package com.example.autotranslator;
+
           import android.annotation.SuppressLint;
           import android.content.Context;
           import android.content.Intent;
@@ -283,6 +372,7 @@ jobs:
           import android.speech.SpeechRecognizer;
           import java.util.ArrayList;
           import java.util.function.Consumer;
+
           public class AudioCaptureHelper {
               private final Context context;
               private final MediaProjection mediaProjection;
@@ -290,40 +380,39 @@ jobs:
               private boolean isCapturing = false;
               private SpeechRecognizer speechRecognizer;
               private AudioRecord audioRecord;
+
               public AudioCaptureHelper(Context context, MediaProjection mediaProjection, Consumer<String> onTextRecognized) {
                   this.context = context;
                   this.mediaProjection = mediaProjection;
                   this.onTextRecognized = onTextRecognized;
               }
+
               public boolean toggleCapture() {
                   if (isCapturing) stopCapture(); else startCapture();
                   return isCapturing;
               }
+
               @SuppressLint("MissingPermission")
               private void startCapture() {
                   isCapturing = true;
                   AudioPlaybackCaptureConfiguration config = new AudioPlaybackCaptureConfiguration.Builder(mediaProjection)
-                      .addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_GAME).build();
-                  AudioFormat format = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(16000).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build();
-                  audioRecord = new AudioRecord.Builder().setAudioFormat(format).setAudioPlaybackCaptureConfig(config).build();
+                      .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+                      .addMatchingUsage(AudioAttributes.USAGE_GAME)
+                      .build();
+                  AudioFormat format = new AudioFormat.Builder()
+                      .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                      .setSampleRate(16000)
+                      .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                      .build();
+                  audioRecord = new AudioRecord.Builder()
+                      .setAudioFormat(format)
+                      .setAudioPlaybackCaptureConfig(config)
+                      .build();
                   audioRecord.startRecording();
                   startSpeechRecognitionLoop();
               }
+
               private void startSpeechRecognitionLoop() {
                   new Handler(Looper.getMainLooper()).post(() -> {
                       if (!isCapturing) return;
-                      speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context);
-                      Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                      intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                      intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-                      speechRecognizer.setRecognitionListener(new RecognitionListener() {
-                          @Override public void onReadyForSpeech(Bundle params) {}
-                          @Override public void onBeginningOfSpeech() {}
-                          @Override public void onRmsChanged(float rmsdB) {}
-                          @Override public void onBufferReceived(byte[] buffer) {}
-                          @Override public void onEndOfSpeech() {}
-                          @Override public void onError(int error) { if (isCapturing) startSpeechRecognitionLoop(); }
-                          @Override public void onResults(Bundle results) {
-                              ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                              if (matches != null && !matches.isEmpty()) onTextRecognized.accept(matches.get(0));
-                              if (isCapturing) startSpeechRecogniti
+             
